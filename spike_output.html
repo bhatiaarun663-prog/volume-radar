@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spike Engine | 08 MAY 2026</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+:root{
+  --ink:#0a0c10;--ink2:#111318;--ink3:#181d26;--ink4:#1f2535;
+  --line:#242c3e;--line2:#2e3a52;--line3:#3d4e6a;
+  --dim:#4a5a7a;--mid:#6b7fa0;--txt:#c8d4e8;--bright:#e8eef8;
+  --g:#00e5a0;--g2:#00b87d;--gd:rgba(0,229,160,.08);
+  --r:#ff4f6a;--r2:#c0304a;--rd:rgba(255,79,106,.08);
+  --a:#ffaa00;--a2:#cc8800;--ad:rgba(255,170,0,.07);
+  --b:#4fb3ff;--b2:#2277cc;--bd:rgba(79,179,255,.08);
+  --p:#c084fc;--pd:rgba(192,132,252,.08);
+  --mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif;
+  --radius:4px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+html,body{height:100%;background:var(--ink);color:var(--txt);font-family:var(--sans);font-size:13px;overflow:hidden}
+.shell{display:grid;grid-template-columns:420px 1fr;height:100vh}
+/* topbar */
+.topbar{grid-column:1/-1;height:36px;background:var(--ink2);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;padding:0 14px;gap:0;font-family:var(--mono);font-size:10px;flex-shrink:0}
+.tb-brand{color:var(--g);font-weight:700;letter-spacing:.1em;padding-right:18px;border-right:1px solid var(--line);margin-right:14px}
+.tb-cell{padding:0 14px;border-right:1px solid var(--line);color:var(--dim);display:flex;gap:5px;align-items:center;white-space:nowrap}
+.tb-cell b{color:var(--txt);font-weight:700}
+.tb-right{margin-left:auto;color:var(--dim);font-size:9px;display:flex;align-items:center;gap:5px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--g);display:inline-block}
+/* layout */
+.main{display:grid;grid-template-columns:420px 1fr;height:calc(100vh - 36px)}
+/* LEFT */
+.col-l{background:var(--ink2);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+/* spike subtabs */
+.spike-subtab-row{display:flex;gap:0;padding:0;border-bottom:1px solid var(--line);flex-shrink:0}
+.spike-stab{padding:8px 16px;font-size:11px;font-family:var(--mono);font-weight:600;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;background:none;border-top:none;border-left:none;border-right:none;transition:all .15s}
+.spike-stab.on{color:var(--g);border-bottom-color:var(--g)}
+.spike-badge{display:inline-block;background:var(--ink3);border-radius:9px;padding:1px 6px;font-size:9px;margin-left:4px;color:var(--dim)}
+.spike-stab.on .spike-badge{background:rgba(0,229,160,.15);color:var(--g)}
+/* filter row */
+.fil-row{padding:6px 10px;border-bottom:1px solid var(--line);flex-shrink:0;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.fb{font-family:var(--mono);font-size:9px;padding:2px 7px;border:1px solid var(--line2);
+  border-radius:var(--radius);background:none;color:var(--dim);cursor:pointer;letter-spacing:.03em;transition:all .15s}
+.fb.on,.fb:hover{background:var(--ink3);color:var(--txt);border-color:var(--line3)}
+.fb.on{color:var(--g);border-color:var(--g2)}
+/* spike list */
+#spk-list{flex:1;overflow-y:auto;scrollbar-width:none}
+#spk-list::-webkit-scrollbar{display:none}
+.spk-row{padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .1s;display:flex;align-items:flex-start;gap:0}
+.spk-row:hover,.spk-row.sel{background:var(--ink3)}
+.rank-stripe{width:3px;border-radius:2px;flex-shrink:0;align-self:stretch;margin-right:5px}
+.rl{flex:1;min-width:0}
+.sym{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--bright);margin-bottom:2px}
+.nm{font-size:11px;color:var(--mid);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:10px;color:var(--dim);margin-bottom:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sub{font-size:9px;color:var(--dim);font-family:var(--mono)}
+.tag{font-size:9px;padding:1px 5px;border-radius:2px;font-family:var(--mono);font-weight:700}
+.tg{background:rgba(0,229,160,.12);color:var(--g);border:1px solid var(--g2)}
+.tb{background:rgba(79,179,255,.1);color:var(--b);border:1px solid var(--b2)}
+.spike-red-tag{font-size:11px;font-weight:700;color:var(--r);padding:0 2px;cursor:default;font-family:var(--mono)}
+.spike-super-tag{font-size:11px;font-weight:700;color:#f59e0b;padding:0 3px;cursor:default;font-family:var(--mono);text-shadow:0 0 6px rgba(245,158,11,.5)}
+.ret-badge{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 6px;border-radius:3px;display:inline-block;margin-top:2px}
+.ret-pos{background:rgba(0,229,160,.12);color:var(--g);border:1px solid var(--g2)}
+.ret-neg{background:rgba(255,79,106,.12);color:var(--r);border:1px solid var(--r2)}
+.ret-na{background:var(--ink3);color:var(--dim);border:1px solid var(--line);font-size:9px}
+.entry-info{font-size:9px;color:var(--dim);font-family:var(--mono);margin-top:2px}
+.sm{font-family:var(--mono);font-size:10px;color:var(--txt)}
+.max-tag{font-size:8px;padding:1px 5px;border-radius:2px;font-family:var(--mono);font-weight:700;white-space:nowrap;background:rgba(0,229,160,.15);color:var(--g);border:1px solid var(--g2)}
+.dod-tag{font-size:8px;padding:1px 5px;border-radius:2px;font-family:var(--mono);font-weight:700;background:rgba(255,170,0,.1);color:var(--a);border:1px solid var(--a2)}
+/* RIGHT PANEL */
+.col-r{background:var(--ink);overflow-y:auto;padding:20px;scrollbar-width:none}
+.col-r::-webkit-scrollbar{display:none}
+.detail-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--dim);font-family:var(--mono);font-size:11px}
+.detail-placeholder .icon{font-size:32px;opacity:.3}
+/* detail */
+.det-hdr{margin-bottom:16px}
+.det-sym{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--bright)}
+.det-name{font-size:12px;color:var(--mid);margin-top:2px}
+.det-close{font-family:var(--mono);font-size:24px;font-weight:700;color:var(--bright);margin-top:8px}
+.det-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.det-card{background:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.det-card-label{font-size:9px;color:var(--dim);font-family:var(--mono);letter-spacing:.07em;margin-bottom:4px}
+.det-card-val{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--bright)}
+.det-card-sub{font-size:9px;color:var(--dim);margin-top:2px}
+.bar-wrap{background:var(--ink3);border-radius:2px;height:4px;margin-top:6px;position:relative}
+.bar-fill{height:100%;border-radius:2px;position:absolute;top:0;left:0}
+.zone-badge{display:inline-block;font-family:var(--mono);font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.05em}
+.zone-NEAR.HIGH{background:rgba(0,229,160,.15);color:var(--g);border:1px solid var(--g2)}
+.zone-STRONG{background:rgba(79,179,255,.1);color:var(--b);border:1px solid var(--b2)}
+.zone-MID.RANGE{background:var(--ink3);color:var(--mid);border:1px solid var(--line)}
+.zone-WEAK{background:rgba(255,170,0,.08);color:var(--a);border:1px solid var(--a2)}
+.zone-NEAR.LOW{background:rgba(255,79,106,.1);color:var(--r);border:1px solid var(--r2)}
+.sec-title{font-family:var(--mono);font-size:9px;font-weight:700;color:var(--dim);letter-spacing:.1em;margin-bottom:8px;text-transform:uppercase}
+.spike-pill{display:inline-flex;gap:6px;align-items:center;background:var(--ink2);border:1px solid var(--line);border-radius:4px;padding:4px 10px;font-family:var(--mono);font-size:11px;color:var(--txt)}
+.spike-pill b{color:var(--g)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="tb-brand">SPIKE ENGINE</div>
+  <div class="tb-cell">DATE <b>08 MAY 2026</b></div>
+  <div class="tb-cell">UNIVERSE <b>2941</b></div>
+  <div class="tb-cell">SPIKES <b class="a">50</b></div>
+  <div class="tb-cell">FRESH <b class="g">11</b></div>
+  <div class="tb-cell">REPEAT <b class="b">39</b></div>
+  <div class="tb-right"><span class="dot"></span>DELIVERY SPIKE SCANNER</div>
+</div>
+<div class="main">
+<div class="col-l">
+  <div class="spike-subtab-row">
+    <button class="spike-stab on" onclick="setSpikeSubTab('fresh',this)">
+      FRESH <span class="spike-badge" id="spk-fresh-cnt">11</span>
+    </button>
+    <button class="spike-stab" onclick="setSpikeSubTab('repeat',this)">
+      REPEAT <span class="spike-badge" id="spk-repeat-cnt">39</span>
+    </button>
+  </div>
+  <div class="fil-row" id="spk-fil-row">
+    <button class="fb on" onclick="setSpikeFilter('all',this)">ALL</button>
+    <button class="fb" onclick="setSpikeFilter('high',this)">HIGH DEL 50%+</button>
+    <button class="fb" onclick="setSpikeFilter('super',this)">SUPER ⚡⚡</button>
+    <button class="fb" onclick="setSpikeFilter('near_high',this)">NEAR HIGH</button>
+  </div>
+  <div id="spk-list"></div>
+</div>
+<div class="col-r" id="col-r">
+  <div class="detail-placeholder" id="detail-placeholder">
+    <div class="icon">⚡</div>
+    <div>Select a spike to view details</div>
+  </div>
+  <div id="detail-panel" style="display:none"></div>
+</div>
+</div>
+
+<script>
+var SPIKE_FRESH = [{"sym": "AARNAV", "name": "AARNAV", "bucket": "S", "close": 22.86, "spike_pct": 1639.0, "spike_del": 92.9, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 20.0, "zone_52w": "WEAK", "latest_dc": 1.01, "dod_turnover": 21.5, "_clean_score": 40, "is_super": true, "best_spike_x": 17.39, "last2_ratio": 17.39, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 8.7}, {"sym": "SIRCA", "name": "SIRCA", "bucket": "S", "close": 423.1, "spike_pct": 2921.0, "spike_del": 45.8, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 59.0, "zone_52w": "MID RANGE", "latest_dc": 68.08, "dod_turnover": 11.1, "_clean_score": 35, "is_super": true, "best_spike_x": 30.21, "last2_ratio": 30.21, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 15.11}, {"sym": "STARPAPER", "name": "STARPAPER", "bucket": "S", "close": 144.07, "spike_pct": 89.0, "spike_del": 93.5, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 36.0, "zone_52w": "WEAK", "latest_dc": 0.22, "dod_turnover": 1.7, "_clean_score": 29, "is_super": false, "best_spike_x": 1.89, "last2_ratio": 1.89, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 0.94}, {"sym": "ROML", "name": "ROML", "bucket": "S", "close": 45.8, "spike_pct": 154.0, "spike_del": 91.7, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 28.0, "zone_52w": "WEAK", "latest_dc": 0.03, "dod_turnover": 2.7, "_clean_score": 29, "is_super": false, "best_spike_x": 2.54, "last2_ratio": 2.54, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.27}, {"sym": "AIIL", "name": "AIIL", "bucket": "S", "close": 494.9, "spike_pct": 686.0, "spike_del": 78.5, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 3.0, "zone_52w": "NEAR LOW", "latest_dc": 32.68, "dod_turnover": 3.2, "_clean_score": 29, "is_super": true, "best_spike_x": 7.86, "last2_ratio": 7.86, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 3.93}, {"sym": "ENTERO", "name": "ENTERO", "bucket": "S", "close": 1224.6, "spike_pct": 482.0, "spike_del": 82.7, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 50.0, "zone_52w": "MID RANGE", "latest_dc": 22.85, "dod_turnover": 2.6, "_clean_score": 29, "is_super": true, "best_spike_x": 5.82, "last2_ratio": 5.82, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 2.91}, {"sym": "KENNAMET", "name": "KENNAMET", "bucket": "S", "close": 3128.3, "spike_pct": 1931.0, "spike_del": 48.1, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 81.0, "zone_52w": "STRONG", "latest_dc": 26.82, "dod_turnover": 29.8, "_clean_score": 29, "is_super": true, "best_spike_x": 20.31, "last2_ratio": 20.31, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 10.15}, {"sym": "SVPGLOB", "name": "SVPGLOB", "bucket": "S", "close": 4.27, "spike_pct": 203.0, "spike_del": 85.7, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 44.0, "zone_52w": "MID RANGE", "latest_dc": 0.09, "dod_turnover": 2.4, "_clean_score": 28, "is_super": false, "best_spike_x": 3.03, "last2_ratio": 3.03, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.51}, {"sym": "TFL", "name": "TFL", "bucket": "S", "close": 12.61, "spike_pct": 142.0, "spike_del": 85.9, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 18.0, "zone_52w": "NEAR LOW", "latest_dc": 0.02, "dod_turnover": 9.7, "_clean_score": 27, "is_super": false, "best_spike_x": 2.42, "last2_ratio": 2.42, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.21}, {"sym": "SVLL", "name": "SVLL", "bucket": "S", "close": 580.0, "spike_pct": 305.0, "spike_del": 79.8, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 33.0, "zone_52w": "WEAK", "latest_dc": 0.04, "dod_turnover": 28.3, "_clean_score": 27, "is_super": false, "best_spike_x": 4.05, "last2_ratio": 4.05, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 2.02}, {"sym": "UYFINCORP", "name": "UYFINCORP", "bucket": "S", "close": 14.59, "spike_pct": 52.0, "spike_del": 84.4, "n_spikes": 1, "n_fwd_spikes": 1, "w52_pos": 28.0, "zone_52w": "WEAK", "latest_dc": 0.08, "dod_turnover": 7.3, "_clean_score": 26, "is_super": false, "best_spike_x": 1.52, "last2_ratio": 1.52, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 0.76}];
+var SPIKE_REPEAT = [{"sym": "GREENLAM", "name": "GREENLAM", "bucket": "S", "close": 225.42, "spike_pct": 1029.0, "spike_del": 90.2, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 34.0, "zone_52w": "WEAK", "latest_dc": 8.02, "dod_turnover": 12.2, "_clean_score": 35, "is_super": true, "best_spike_x": 11.29, "last2_ratio": 11.29, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 5.64}, {"sym": "TEAMGTY", "name": "TEAMGTY", "bucket": "S", "close": 253.4, "spike_pct": 919.0, "spike_del": 88.8, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 55.0, "zone_52w": "MID RANGE", "latest_dc": 0.08, "dod_turnover": 8.2, "_clean_score": 34, "is_super": true, "best_spike_x": 10.19, "last2_ratio": 10.19, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 5.09}, {"sym": "BIRLAPREC", "name": "BIRLAPREC", "bucket": "S", "close": 40.45, "spike_pct": 1223.0, "spike_del": 80.8, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 84.0, "zone_52w": "STRONG", "latest_dc": 0.75, "dod_turnover": 5.2, "_clean_score": 33, "is_super": true, "best_spike_x": 13.23, "last2_ratio": 13.23, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 6.62}, {"sym": "MARALOVER", "name": "MARALOVER", "bucket": "S", "close": 57.46, "spike_pct": 2103.0, "spike_del": 60.0, "n_spikes": 4, "n_fwd_spikes": 4, "w52_pos": 49.0, "zone_52w": "MID RANGE", "latest_dc": 1.13, "dod_turnover": 10.0, "_clean_score": 33, "is_super": true, "best_spike_x": 22.03, "last2_ratio": 22.03, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 11.02}, {"sym": "SINTERCOM", "name": "SINTERCOM", "bucket": "S", "close": 78.97, "spike_pct": 425.0, "spike_del": 98.5, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 18.0, "zone_52w": "NEAR LOW", "latest_dc": 1.86, "dod_turnover": 133.7, "_clean_score": 33, "is_super": true, "best_spike_x": 5.25, "last2_ratio": 5.25, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 2.62}, {"sym": "EIFFL", "name": "EIFFL", "bucket": "S", "close": 247.42, "spike_pct": 613.0, "spike_del": 92.7, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 42.0, "zone_52w": "MID RANGE", "latest_dc": 3.06, "dod_turnover": 10.7, "_clean_score": 33, "is_super": true, "best_spike_x": 7.13, "last2_ratio": 7.13, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 3.56}, {"sym": "ABMKNO", "name": "ABMKNO", "bucket": "S", "close": 227.36, "spike_pct": 372.0, "spike_del": 98.2, "n_spikes": 3, "n_fwd_spikes": 3, "w52_pos": 36.0, "zone_52w": "WEAK", "latest_dc": 0.12, "dod_turnover": 4.6, "_clean_score": 33, "is_super": false, "best_spike_x": 4.72, "last2_ratio": 4.72, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 2.36}, {"sym": "LENSKART", "name": "LENSKART", "bucket": "S", "close": 489.25, "spike_pct": 2265.0, "spike_del": 51.0, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 66.0, "zone_52w": "MID RANGE", "latest_dc": 1340.4, "dod_turnover": 7.5, "_clean_score": 32, "is_super": true, "best_spike_x": 23.65, "last2_ratio": 23.65, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 11.82}, {"sym": "SAPPL", "name": "SAPPL", "bucket": "S", "close": 309.45, "spike_pct": 177.0, "spike_del": 98.8, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 70.0, "zone_52w": "MID RANGE", "latest_dc": 0.06, "dod_turnover": 1.4, "_clean_score": 32, "is_super": false, "best_spike_x": 2.77, "last2_ratio": 2.77, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.39}, {"sym": "SHBAJRG", "name": "SHBAJRG", "bucket": "S", "close": 177.0, "spike_pct": 111.0, "spike_del": 100.0, "n_spikes": 3, "n_fwd_spikes": 3, "w52_pos": 89.0, "zone_52w": "STRONG", "latest_dc": 0.02, "dod_turnover": 1.8, "_clean_score": 31, "is_super": false, "best_spike_x": 2.11, "last2_ratio": 2.11, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.05}, {"sym": "AVL", "name": "AVL", "bucket": "S", "close": 556.3, "spike_pct": 778.0, "spike_del": 82.9, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 84.0, "zone_52w": "STRONG", "latest_dc": 40.02, "dod_turnover": 16.9, "_clean_score": 31, "is_super": true, "best_spike_x": 8.78, "last2_ratio": 8.78, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 4.39}, {"sym": "MODIS", "name": "MODIS", "bucket": "S", "close": 368.85, "spike_pct": 502.0, "spike_del": 85.9, "n_spikes": 4, "n_fwd_spikes": 4, "w52_pos": 67.0, "zone_52w": "MID RANGE", "latest_dc": 10.13, "dod_turnover": 8.2, "_clean_score": 30, "is_super": true, "best_spike_x": 6.02, "last2_ratio": 6.02, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 3.01}, {"sym": "DRCSYSTEMS", "name": "DRCSYSTEMS", "bucket": "S", "close": 15.13, "spike_pct": 87.0, "spike_del": 95.2, "n_spikes": 4, "n_fwd_spikes": 4, "w52_pos": 30.0, "zone_52w": "WEAK", "latest_dc": 0.28, "dod_turnover": 1.1, "_clean_score": 30, "is_super": false, "best_spike_x": 1.87, "last2_ratio": 1.87, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 0.94}, {"sym": "BONLON", "name": "BONLON", "bucket": "S", "close": 55.7, "spike_pct": 80.0, "spike_del": 94.7, "n_spikes": 4, "n_fwd_spikes": 4, "w52_pos": 100.0, "zone_52w": "NEAR HIGH", "latest_dc": 0.26, "dod_turnover": 0.3, "_clean_score": 30, "is_super": false, "best_spike_x": 1.8, "last2_ratio": 1.8, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 0.9}, {"sym": "THACKER", "name": "THACKER", "bucket": "S", "close": 1168.2, "spike_pct": 235.0, "spike_del": 90.8, "n_spikes": 3, "n_fwd_spikes": 3, "w52_pos": 87.0, "zone_52w": "STRONG", "latest_dc": 0.01, "dod_turnover": 2.6, "_clean_score": 30, "is_super": false, "best_spike_x": 3.35, "last2_ratio": 3.35, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.68}, {"sym": "ASPINWALL", "name": "ASPINWALL", "bucket": "S", "close": 252.25, "spike_pct": 592.0, "spike_del": 80.6, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 45.0, "zone_52w": "MID RANGE", "latest_dc": 0.15, "dod_turnover": 3.4, "_clean_score": 29, "is_super": true, "best_spike_x": 6.92, "last2_ratio": 6.92, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 3.46}, {"sym": "LATTEYS", "name": "LATTEYS", "bucket": "S", "close": 21.83, "spike_pct": 86.0, "spike_del": 91.6, "n_spikes": 3, "n_fwd_spikes": 3, "w52_pos": 28.0, "zone_52w": "WEAK", "latest_dc": 0.13, "dod_turnover": 0.7, "_clean_score": 29, "is_super": false, "best_spike_x": 1.86, "last2_ratio": 1.86, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 0.93}, {"sym": "GUFICBIO", "name": "GUFICBIO", "bucket": "S", "close": 302.45, "spike_pct": 1168.0, "spike_del": 65.8, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 25.0, "zone_52w": "WEAK", "latest_dc": 8.55, "dod_turnover": 12.9, "_clean_score": 29, "is_super": true, "best_spike_x": 12.68, "last2_ratio": 12.68, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 6.34}, {"sym": "ELDEHSG", "name": "ELDEHSG", "bucket": "S", "close": 859.55, "spike_pct": 202.0, "spike_del": 88.3, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 48.0, "zone_52w": "MID RANGE", "latest_dc": 0.09, "dod_turnover": 2.4, "_clean_score": 29, "is_super": false, "best_spike_x": 3.02, "last2_ratio": 3.02, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.51}, {"sym": "PILITA", "name": "PILITA", "bucket": "S", "close": 9.2, "spike_pct": 180.0, "spike_del": 88.2, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 21.0, "zone_52w": "WEAK", "latest_dc": 0.21, "dod_turnover": 0.6, "_clean_score": 28, "is_super": false, "best_spike_x": 2.8, "last2_ratio": 2.8, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.4}, {"sym": "RVTH", "name": "RVTH", "bucket": "S", "close": 681.0, "spike_pct": 136.0, "spike_del": 89.1, "n_spikes": 5, "n_fwd_spikes": 5, "w52_pos": 23.0, "zone_52w": "WEAK", "latest_dc": 0.13, "dod_turnover": 1.6, "_clean_score": 28, "is_super": false, "best_spike_x": 2.36, "last2_ratio": 2.36, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.18}, {"sym": "MCCHRLS-B", "name": "MCCHRLS-B", "bucket": "S", "close": 687.65, "spike_pct": 226.0, "spike_del": 84.8, "n_spikes": 3, "n_fwd_spikes": 3, "w52_pos": 40.0, "zone_52w": "MID RANGE", "latest_dc": 0.02, "dod_turnover": 2.5, "_clean_score": 28, "is_super": false, "best_spike_x": 3.26, "last2_ratio": 3.26, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.63}, {"sym": "BIMETAL", "name": "BIMETAL", "bucket": "S", "close": 583.5, "spike_pct": 189.0, "spike_del": 85.4, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 30.0, "zone_52w": "WEAK", "latest_dc": 0.02, "dod_turnover": 1.3, "_clean_score": 28, "is_super": false, "best_spike_x": 2.89, "last2_ratio": 2.89, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.45}, {"sym": "SAHLIBHFI", "name": "SAHLIBHFI", "bucket": "S", "close": 75.02, "spike_pct": 565.0, "spike_del": 76.1, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 15.0, "zone_52w": "NEAR LOW", "latest_dc": 0.36, "dod_turnover": 2.9, "_clean_score": 27, "is_super": true, "best_spike_x": 6.65, "last2_ratio": 6.65, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 3.33}, {"sym": "SUNDARAM", "name": "SUNDARAM", "bucket": "S", "close": 1.44, "spike_pct": 1036.0, "spike_del": 65.1, "n_spikes": 3, "n_fwd_spikes": 3, "w52_pos": 24.0, "zone_52w": "WEAK", "latest_dc": 0.53, "dod_turnover": 2.9, "_clean_score": 27, "is_super": true, "best_spike_x": 11.36, "last2_ratio": 11.36, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 5.68}, {"sym": "TRANSPEK", "name": "TRANSPEK", "bucket": "S", "close": 1244.3, "spike_pct": 147.0, "spike_del": 85.5, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 95.0, "zone_52w": "NEAR HIGH", "latest_dc": 0.24, "dod_turnover": 1.4, "_clean_score": 27, "is_super": false, "best_spike_x": 2.47, "last2_ratio": 2.47, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.24}, {"sym": "SRGHFL", "name": "SRGHFL", "bucket": "S", "close": 300.15, "spike_pct": 104.0, "spike_del": 85.8, "n_spikes": 3, "n_fwd_spikes": 3, "w52_pos": 68.0, "zone_52w": "MID RANGE", "latest_dc": 0.08, "dod_turnover": 0.6, "_clean_score": 27, "is_super": false, "best_spike_x": 2.04, "last2_ratio": 2.04, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.02}, {"sym": "SBGLP", "name": "SBGLP", "bucket": "S", "close": 27.0, "spike_pct": 133.0, "spike_del": 85.0, "n_spikes": 4, "n_fwd_spikes": 4, "w52_pos": 28.0, "zone_52w": "WEAK", "latest_dc": 0.29, "dod_turnover": 1.3, "_clean_score": 27, "is_super": false, "best_spike_x": 2.33, "last2_ratio": 2.33, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.17}, {"sym": "PRIMESECU", "name": "PRIMESECU", "bucket": "S", "close": 285.75, "spike_pct": 61.0, "spike_del": 86.3, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 62.0, "zone_52w": "MID RANGE", "latest_dc": 0.46, "dod_turnover": 5.0, "_clean_score": 27, "is_super": false, "best_spike_x": 1.61, "last2_ratio": 1.61, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 0.81}, {"sym": "PREMCO", "name": "PREMCO", "bucket": "S", "close": 469.6, "spike_pct": 347.0, "spike_del": 79.2, "n_spikes": 3, "n_fwd_spikes": 3, "w52_pos": 82.0, "zone_52w": "STRONG", "latest_dc": 0.14, "dod_turnover": 0.7, "_clean_score": 27, "is_super": false, "best_spike_x": 4.47, "last2_ratio": 4.47, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 2.23}, {"sym": "ULTRAMAR", "name": "ULTRAMAR", "bucket": "S", "close": 433.8, "spike_pct": 128.0, "spike_del": 84.3, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 93.0, "zone_52w": "NEAR HIGH", "latest_dc": 0.82, "dod_turnover": 1.3, "_clean_score": 27, "is_super": false, "best_spike_x": 2.28, "last2_ratio": 2.28, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.14}, {"sym": "NILKAMAL", "name": "NILKAMAL", "bucket": "S", "close": 1297.0, "spike_pct": 60.0, "spike_del": 85.4, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 30.0, "zone_52w": "WEAK", "latest_dc": 0.55, "dod_turnover": 0.7, "_clean_score": 27, "is_super": false, "best_spike_x": 1.6, "last2_ratio": 1.6, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 0.8}, {"sym": "LEMERITE", "name": "LEMERITE", "bucket": "S", "close": 439.7, "spike_pct": 232.0, "spike_del": 81.2, "n_spikes": 4, "n_fwd_spikes": 4, "w52_pos": 61.0, "zone_52w": "MID RANGE", "latest_dc": 6.19, "dod_turnover": 1.6, "_clean_score": 27, "is_super": false, "best_spike_x": 3.32, "last2_ratio": 3.32, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.66}, {"sym": "COMFINTE", "name": "COMFINTE", "bucket": "S", "close": 7.99, "spike_pct": 784.0, "spike_del": 67.7, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 83.0, "zone_52w": "STRONG", "latest_dc": 0.65, "dod_turnover": 3.2, "_clean_score": 27, "is_super": true, "best_spike_x": 8.84, "last2_ratio": 8.84, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 4.42}, {"sym": "DAICHI", "name": "DAICHI", "bucket": "S", "close": 257.5, "spike_pct": 497.0, "spike_del": 74.4, "n_spikes": 3, "n_fwd_spikes": 3, "w52_pos": 39.0, "zone_52w": "WEAK", "latest_dc": 0.26, "dod_turnover": 4.5, "_clean_score": 27, "is_super": true, "best_spike_x": 5.97, "last2_ratio": 5.97, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 2.98}, {"sym": "TAALTECH", "name": "TAALTECH", "bucket": "S", "close": 2953.0, "spike_pct": 78.0, "spike_del": 84.2, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 35.0, "zone_52w": "WEAK", "latest_dc": 0.2, "dod_turnover": 1.2, "_clean_score": 26, "is_super": false, "best_spike_x": 1.78, "last2_ratio": 1.78, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 0.89}, {"sym": "INCREDIBLE", "name": "INCREDIBLE", "bucket": "S", "close": 37.34, "spike_pct": 494.0, "spike_del": 74.5, "n_spikes": 3, "n_fwd_spikes": 3, "w52_pos": 37.0, "zone_52w": "WEAK", "latest_dc": 0.15, "dod_turnover": 2.6, "_clean_score": 26, "is_super": true, "best_spike_x": 5.94, "last2_ratio": 5.94, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 2.97}, {"sym": "RBA", "name": "RBA", "bucket": "S", "close": 68.09, "spike_pct": 179.0, "spike_del": 81.8, "n_spikes": 5, "n_fwd_spikes": 5, "w52_pos": 34.0, "zone_52w": "WEAK", "latest_dc": 39.37, "dod_turnover": 2.3, "_clean_score": 26, "is_super": false, "best_spike_x": 2.79, "last2_ratio": 2.79, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.4}, {"sym": "ABSLAMC", "name": "ABSLAMC", "bucket": "S", "close": 1072.4, "spike_pct": 135.0, "spike_del": 81.8, "n_spikes": 2, "n_fwd_spikes": 2, "w52_pos": 90.0, "zone_52w": "NEAR HIGH", "latest_dc": 95.04, "dod_turnover": 1.6, "_clean_score": 26, "is_super": false, "best_spike_x": 2.35, "last2_ratio": 2.35, "spike_on_down_day": false, "priced_in": false, "is_market_hours": false, "spike_method": "FWD", "signal_type": "QTY", "res_date": null, "da": null, "entry_open": null, "entry_return": null, "spike_contamination": null, "is_qty_max": true, "is_dc_max": true, "dc_rising": true, "vol_accel": 1.18}];
+
+var activeSpikeSubTab = 'fresh';
+var activeSpikeFilter = 'all';
+var activeSym = null;
+
+function fmt(n) {
+  return typeof n === 'number' ? n.toLocaleString('en-IN', {maximumFractionDigits:0}) : String(n||'');
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function setSpikeSubTab(t, el) {
+  activeSpikeSubTab = t;
+  document.querySelectorAll('.spike-stab').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+  renderSpikePanel();
+}
+
+function setSpikeFilter(f, el) {
+  activeSpikeFilter = f;
+  document.getElementById('spk-fil-row').querySelectorAll('.fb').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+  renderSpikePanel();
+}
+
+function getSpikeRows() {
+  var data = activeSpikeSubTab === 'fresh' ? SPIKE_FRESH : SPIKE_REPEAT;
+  if (!data) return [];
+  return data.filter(function(r) {
+    if (activeSpikeFilter === 'high') return r.spike_del >= 50;
+    if (activeSpikeFilter === 'super') return r.is_super;
+    if (activeSpikeFilter === 'near_high') return r.w52_pos >= 80;
+    return true;
+  });
+}
+
+function renderSpikePanel() {
+  var fc = document.getElementById('spk-fresh-cnt');
+  var rc = document.getElementById('spk-repeat-cnt');
+  if (fc) fc.textContent = SPIKE_FRESH.length;
+  if (rc) rc.textContent = SPIKE_REPEAT.length;
+
+  var rows = getSpikeRows();
+  var html = '';
+  rows.forEach(function(r) {
+    var sel = r.sym === activeSym ? 'sel' : '';
+    var ns = r.n_spikes || 1;
+    var isSuper = r.is_super || (r.best_spike_x && r.best_spike_x >= 5);
+    var spkIco = isSuper
+      ? '<span class="spike-super-tag">&#9889;&#9889;</span>'
+      : (ns <= 1 ? '<span class="spike-red-tag">&#9889;</span>' : '<span class="spike-red-tag">&#9889;' + ns + '</span>');
+
+    var sc = r._clean_score || 0;
+    var sc2 = sc >= 70 ? 'var(--g)' : sc >= 55 ? 'var(--b)' : 'var(--dim)';
+
+    var spikeX = r.best_spike_x ? r.best_spike_x.toFixed(1) + 'x' : '-';
+    var delTag = '<span class="tag ' + (r.spike_del >= 50 ? 'tg' : 'tb') + '">del ' + (r.spike_del || 0).toFixed(0) + '%</span>';
+    var dcTag = r.latest_dc ? '<span class="tag tb">₹' + r.latest_dc.toFixed(1) + 'Cr</span>' : '';
+
+    html += '<div class="spk-row ' + sel + '" data-sym="' + r.sym + '" data-spk="1">';
+    html += '<div class="rank-stripe" style="background:' + sc2 + '"></div>';
+    html += '<div class="rl">';
+    html += '<div class="sym">' + spkIco + ' ' + esc(r.sym) + '</div>';
+    html += '<div class="nm">' + esc(r.name) + '</div>';
+    html += '<div class="meta">' + delTag + dcTag + ' spike ' + spikeX + '</div>';
+    html += '<div class="sub">52W=' + (r.w52_pos || 0).toFixed(0) + '% persist=' + r.n_spikes + ' score=' + sc + '</div>';
+    html += '</div>';
+    html += '<div style="min-width:80px;text-align:right">';
+    html += '<span class="ret-na ret-badge">' + (r.zone_52w || '-') + '</span>';
+    html += '<div class="sm" style="margin-top:4px">&#8377;' + fmt(r.close) + '</div>';
+    html += '</div>';
+    html += '</div>';
+  });
+
+  if (!html) html = '<div style="padding:20px;font-size:12px;color:var(--dim);text-align:center">No spikes found</div>';
+  document.getElementById('spk-list').innerHTML = html;
+
+  document.getElementById('spk-list').querySelectorAll('[data-spk]').forEach(function(el) {
+    el.addEventListener('click', function() {
+      var sym = this.getAttribute('data-sym');
+      activeSym = sym;
+      document.querySelectorAll('.spk-row').forEach(function(r) { r.classList.remove('sel'); });
+      this.classList.add('sel');
+      showDetail(sym);
+    });
+  });
+}
+
+function showDetail(sym) {
+  var all = SPIKE_FRESH.concat(SPIKE_REPEAT);
+  var r = all.find(function(x) { return x.sym === sym; });
+  if (!r) return;
+
+  document.getElementById('detail-placeholder').style.display = 'none';
+  var panel = document.getElementById('detail-panel');
+  panel.style.display = 'block';
+
+  var sc = r._clean_score || 0;
+  var scoreColor = sc >= 70 ? 'var(--g)' : sc >= 55 ? 'var(--b)' : 'var(--dim)';
+  var scorePct = Math.min(sc, 100);
+
+  var zoneClass = (r.zone_52w || 'MID RANGE').replace(/ /g, '.');
+  var zoneColor = r.w52_pos >= 80 ? 'var(--g)' : r.w52_pos >= 60 ? 'var(--b)' : r.w52_pos >= 40 ? 'var(--mid)' : r.w52_pos >= 20 ? 'var(--a)' : 'var(--r)';
+
+  var spikeType = activeSpikeSubTab === 'fresh' ? 'FRESH SPIKE' : 'REPEAT SPIKE';
+  var spikeColor = activeSpikeSubTab === 'fresh' ? 'var(--g)' : 'var(--b)';
+
+  panel.innerHTML = `
+    <div class="det-hdr">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="font-family:var(--mono);font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;background:rgba(0,229,160,.12);color:${spikeColor};border:1px solid ${spikeColor}">${spikeType}</span>
+        ${r.is_super ? '<span style="color:#f59e0b;font-size:14px">⚡⚡ SUPER</span>' : ''}
+      </div>
+      <div class="det-sym">${esc(r.sym)}</div>
+      <div class="det-name">${esc(r.name)}</div>
+      <div class="det-close">&#8377;${fmt(r.close)}</div>
+    </div>
+
+    <div class="det-grid">
+      <div class="det-card">
+        <div class="det-card-label">DELIVERY SPIKE</div>
+        <div class="det-card-val" style="color:var(--r)">${(r.best_spike_x||0).toFixed(1)}x</div>
+        <div class="det-card-sub">${(r.spike_pct||0).toFixed(0)}% above 10d avg</div>
+      </div>
+      <div class="det-card">
+        <div class="det-card-label">DELIVERY %</div>
+        <div class="det-card-val" style="color:${r.spike_del>=50?'var(--g)':'var(--b)'}">${(r.spike_del||0).toFixed(1)}%</div>
+        <div class="det-card-sub">${r.spike_del>=50?'High conviction':'Moderate'}</div>
+        <div class="bar-wrap"><div class="bar-fill" style="width:${Math.min(r.spike_del,100)}%;background:${r.spike_del>=50?'var(--g)':'var(--b)'}"></div></div>
+      </div>
+      <div class="det-card">
+        <div class="det-card-label">SCORE</div>
+        <div class="det-card-val" style="color:${scoreColor}">${sc}</div>
+        <div class="det-card-sub">Composite rank</div>
+        <div class="bar-wrap"><div class="bar-fill" style="width:${scorePct}%;background:${scoreColor}"></div></div>
+      </div>
+      <div class="det-card">
+        <div class="det-card-label">52W POSITION</div>
+        <div class="det-card-val" style="color:${zoneColor}">${(r.w52_pos||0).toFixed(0)}%</div>
+        <div class="det-card-sub">${r.zone_52w||'MID RANGE'}</div>
+        <div class="bar-wrap"><div class="bar-fill" style="width:${Math.min(r.w52_pos||0,100)}%;background:${zoneColor}"></div></div>
+      </div>
+      <div class="det-card">
+        <div class="det-card-label">DEL VALUE</div>
+        <div class="det-card-val">&#8377;${(r.latest_dc||0).toFixed(1)}Cr</div>
+        <div class="det-card-sub">Today's delivery</div>
+      </div>
+      <div class="det-card">
+        <div class="det-card-label">PERSISTENCE</div>
+        <div class="det-card-val" style="color:var(--a)">${r.n_spikes}</div>
+        <div class="det-card-sub">${r.n_spikes===1?'First spike':'Ongoing pattern'}</div>
+      </div>
+    </div>
+
+    <div class="sec-title">SPIKE SIGNALS</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">
+      <div class="spike-pill">Spike <b>${(r.best_spike_x||0).toFixed(1)}x</b> 10-day avg</div>
+      <div class="spike-pill">Del <b>${(r.spike_del||0).toFixed(0)}%</b></div>
+      ${r.dod_turnover ? '<div class="spike-pill">DoD Turnover <b>' + r.dod_turnover.toFixed(1) + 'x</b></div>' : ''}
+      ${r.n_spikes > 1 ? '<div class="spike-pill">Persist <b>' + r.n_spikes + ' sessions</b></div>' : ''}
+    </div>
+
+    <div class="sec-title">INTERPRETATION</div>
+    <div style="background:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:12px;font-size:11px;line-height:1.6;color:var(--mid)">
+      ${r.is_super
+        ? '<b style="color:var(--a)">⚡⚡ SUPER SPIKE</b> — Delivery volume is <b>' + (r.best_spike_x||0).toFixed(1) + 'x</b> above the 10-session average with <b>' + (r.spike_del||0).toFixed(0) + '%</b> delivery participation. This is a strong institutional accumulation signal.'
+        : 'Delivery spike of <b>' + (r.best_spike_x||0).toFixed(1) + 'x</b> with <b>' + (r.spike_del||0).toFixed(0) + '%</b> delivery ratio. ' + (r.spike_del >= 50 ? 'High delivery% suggests genuine accumulation rather than intraday noise.' : 'Moderate delivery% — watch for follow-through in next sessions.')
+      }
+      ${r.n_spikes > 1 ? ' Pattern has persisted for <b>' + r.n_spikes + ' sessions</b>, indicating sustained smart money interest.' : ''}
+    </div>
+  `;
+}
+
+window.addEventListener('load', function() {
+  setTimeout(renderSpikePanel, 100);
+});
+</script>
+</body>
+</html>
